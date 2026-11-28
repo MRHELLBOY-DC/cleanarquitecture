@@ -1,0 +1,23 @@
+name: cleanarquitecture-runner
+
+services:
+  runner:
+    image: cleanarquitecture-actions-runner:ubuntu24
+    build:
+      context: ./runner
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 60s
+    environment:
+      RUNNER_REPOSITORY_URL: https://github.com/MRHELLBOY-DC/cleanarquitecture
+      RUNNER_NAME: cleanarquitecture-ubuntu
+      RUNNER_LABELS: cleanarquitecture-deploy
+    group_add:
+      - "${DOCKER_SOCKET_GID:-0}"
+    volumes:
+      - runner-state:/runner
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  runner-state:
+    name: cleanarquitecture-runner-state

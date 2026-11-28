@@ -1,0 +1,89 @@
+name: Test, package and deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cleanarquitecture-deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Verify Docker for the MySQL integration tests
+        run: docker info
+
+      - name: Test and build executable JAR
+        working-directory: demo
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon clean test bootJar
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            demo/build/reports/tests/
+            demo/build/test-results/
+          if-no-files-found: ignore
+
+      - name: Stage the tested JAR and its checksum
+        run: |
+          mkdir -p deploy/artifact
+          cp demo/build/libs/demo-0.0.1-SNAPSHOT.jar deploy/artifact/demo.jar
+          cd deploy/artifact
+          sha256sum demo.jar > demo.jar.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-jar
+          path: |
+            deploy/artifact/demo.jar
+            deploy/artifact/demo.jar.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy:
+    needs: build
+    runs-on: [self-hosted, Linux, X64, cleanarquitecture-deploy]
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '8097' }}
+      MYSQL_DATABASE: persons
+      MYSQL_USER: nur
+      MYSQL_PASSWORD: ${{ secrets.DEPLOY_MYSQL_PASSWORD }}
+      MYSQL_ROOT_PASSWORD: ${{ secrets.DEPLOY_MYSQL_ROOT_PASSWORD }}
+      APP_IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-jar
+          path: deploy/artifact
+
+      - name: Validate secrets
+        run: |
+          : "${MYSQL_PASSWORD:?Configure DEPLOY_MYSQL_PASSWORD in repository Actions secrets}"
+          : "${MYSQL_ROOT_PASSWORD:?Configure DEPLOY_MYSQL_ROOT_PASSWORD in repository Actions secrets}"
+
+      - name: Deploy the tested artifact and verify through Nginx
+        run: bash scripts/Deploy.sh

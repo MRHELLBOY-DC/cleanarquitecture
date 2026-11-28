@@ -1,0 +1,6 @@
+*
+!Dockerfile
+!nginx.Dockerfile
+!nginx.conf
+!artifact/
+!artifact/demo.jar

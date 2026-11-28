@@ -1,0 +1,4 @@
+# Local deployment credentials and generated artifacts.
+.env.deploy
+deploy/artifact/
+.gradle-local/
