@@ -2,3 +2,4 @@
 .env.deploy
 deploy/artifact/
 .gradle-local/
+runner-report-*/

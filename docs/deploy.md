@@ -174,6 +174,19 @@ sin solicitar otro token. El push de esta documentación dispara la comprobació
 de redespliegue posterior a esa recreación; su resultado queda en el historial
 de Actions del repositorio.
 
+Para mostrar la identidad persistente del runner sin exponer sus credenciales:
+
+```powershell
+docker compose -f compose.runner.yml exec -T runner jq '.agentId,.agentName' /runner/.runner
+```
+
+Los reportes de cada ejecución permanecen en el volumen aunque se reemplace el
+contenedor. Por ejemplo, para recuperar el informe de la ejecución inicial:
+
+```powershell
+docker compose -f compose.runner.yml cp runner:/runner/reports/46195646698 ./runner-report-initial
+```
+
 Si GitHub informa que la cuenta está bloqueada por facturación, verificá el estado
 de Actions en la configuración de la cuenta. El runner puede estar registrado y
 conectado aunque GitHub no permita iniciar workflows; no equivale a un despliegue
