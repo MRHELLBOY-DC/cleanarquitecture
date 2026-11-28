@@ -103,11 +103,15 @@ Docker Desktop debe estar encendido usando contenedores Linux. En Docker Desktop
 el grupo del socket suele ser `0`; en otro host ajustá `DOCKER_SOCKET_GID` al GID
 de `/var/run/docker.sock` para que el usuario no-root del runner pueda usarlo.
 
-Ambos jobs corren en el runner Ubuntu. `build` instala Java 17 con `setup-java`
-y usa el mismo motor Docker para las pruebas MySQL. En Docker Desktop se configura
+Un único job `test-and-deploy` corre en el runner Ubuntu. Instala Java 17 con
+`setup-java` y usa el mismo motor Docker para las pruebas MySQL. En Docker Desktop se configura
 `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` para acceder a los puertos de
-los contenedores de prueba desde el runner. El job `deploy` descarga el artifact de la misma
-ejecución y llama a `bash scripts/Deploy.sh`. Verifica el checksum antes de
+los contenedores de prueba desde el runner. Solo si las pruebas pasan, el mismo
+job copia el JAR generado, calcula su SHA-256 y llama a `bash scripts/Deploy.sh`.
+No vuelve a compilar ni depende del almacenamiento de artifacts de GitHub.
+Los informes HTML/XML se conservan en `/runner/reports/<GITHUB_RUN_ID>` del volumen
+y el resumen de resultados se publica en la página de la ejecución.
+Verifica el checksum antes de
 construir y lo compara con `/app/demo.jar` después de desplegar. El GET se ejecuta
 a través de Nginx con el encabezado público `Host: localhost:8097`: `localhost`
 dentro del runner identifica al runner, no al host Windows. Desde Windows se
@@ -124,7 +128,7 @@ En **Settings → Secrets and variables → Actions**, creá:
 Si el volumen se inicializó durante la prueba local, usá en los secrets las mismas
 contraseñas de `.env.deploy`. No subas ese archivo ni los JAR a Git.
 El runner debe estar **Online / Idle**. Solo un `push` a `main` activa el workflow;
-no se ejecuta para pull requests. Los secrets solo se entregan al job de despliegue.
+no se ejecuta para pull requests. Los secrets solo se entregan al paso de despliegue.
 Los despliegues se serializan para evitar que dos ejecuciones cambien el mismo
 proyecto a la vez. Limitá quién puede hacer push a `main`, porque ese código se
 ejecutará en tu máquina con el usuario del runner.
@@ -149,7 +153,7 @@ Remove-Item Env:APP_IMAGE_TAG
 4. Hacé otro commit y `git push grupo main`. Debe ejecutar las pruebas y el job
    `deploy` en el mismo runner, cambiar el contenedor backend a la nueva etiqueta
    del commit y conservar el volumen de MySQL y el registro del runner.
-5. Verificá ambos jobs en verde, GET HTTP 200 por Nginx y coincidencia del SHA-256.
+5. Verificá el job en verde, GET HTTP 200 por Nginx y coincidencia del SHA-256.
 
 Si GitHub informa que la cuenta está bloqueada por facturación, verificá el estado
 de Actions en la configuración de la cuenta. El runner puede estar registrado y
