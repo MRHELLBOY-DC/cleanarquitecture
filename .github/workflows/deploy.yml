@@ -13,8 +13,11 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, cleanarquitecture-deploy]
     timeout-minutes: 20
+    env:
+      # Published Testcontainers ports belong to Docker Desktop, not this runner.
+      TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal
     steps:
       - uses: actions/checkout@v4
 

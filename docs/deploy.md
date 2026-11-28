@@ -103,8 +103,10 @@ Docker Desktop debe estar encendido usando contenedores Linux. En Docker Desktop
 el grupo del socket suele ser `0`; en otro host ajustá `DOCKER_SOCKET_GID` al GID
 de `/var/run/docker.sock` para que el usuario no-root del runner pueda usarlo.
 
-El job `build` sigue usando `ubuntu-latest`, Java 17 y Docker para las pruebas.
-El job `deploy` corre dentro del runner Ubuntu, descarga el artifact de la misma
+Ambos jobs corren en el runner Ubuntu. `build` instala Java 17 con `setup-java`
+y usa el mismo motor Docker para las pruebas MySQL. En Docker Desktop se configura
+`TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` para acceder a los puertos de
+los contenedores de prueba desde el runner. El job `deploy` descarga el artifact de la misma
 ejecución y llama a `bash scripts/Deploy.sh`. Verifica el checksum antes de
 construir y lo compara con `/app/demo.jar` después de desplegar. El GET se ejecuta
 a través de Nginx con el encabezado público `Host: localhost:8097`: `localhost`
@@ -148,6 +150,11 @@ Remove-Item Env:APP_IMAGE_TAG
    `deploy` en el mismo runner, cambiar el contenedor backend a la nueva etiqueta
    del commit y conservar el volumen de MySQL y el registro del runner.
 5. Verificá ambos jobs en verde, GET HTTP 200 por Nginx y coincidencia del SHA-256.
+
+Si GitHub informa que la cuenta está bloqueada por facturación, verificá el estado
+de Actions en la configuración de la cuenta. El runner puede estar registrado y
+conectado aunque GitHub no permita iniciar workflows; no equivale a un despliegue
+exitoso por push.
 
 Referencias: [registro del runner](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/add-runners),
 [orden de arranque de Compose](https://docs.docker.com/compose/how-tos/startup-order/).
