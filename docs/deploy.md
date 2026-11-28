@@ -150,10 +150,25 @@ docker compose --env-file .env.deploy -f compose.deploy.yml up -d --force-recrea
 Remove-Item Env:APP_IMAGE_TAG
 ```
 
-4. Hacé otro commit y `git push grupo main`. Debe ejecutar las pruebas y el job
-   `deploy` en el mismo runner, cambiar el contenedor backend a la nueva etiqueta
+4. Hacé otro commit y `git push grupo main`. Debe ejecutar las pruebas y el paso
+   de despliegue en el mismo runner, cambiar el contenedor backend a la nueva etiqueta
    del commit y conservar el volumen de MySQL y el registro del runner.
 5. Verificá el job en verde, GET HTTP 200 por Nginx y coincidencia del SHA-256.
+
+Verificación del 28/11/2026: la [ejecución inicial exitosa](https://github.com/MRHELLBOY-DC/cleanarquitecture/actions/runs/46195646698)
+ejecutó 94 pruebas (0 fallos, 2 deshabilitadas) y desplegó por Nginx. Después se
+recrearon ambos contenedores:
+
+| Componente | Antes | Después de recrearlo |
+|---|---|---|
+| Contenedor Spring Boot | `47a3456ec570` | `666c9914d1b8` |
+| Contenedor runner | `2f3fd5d0098b` | `1cde40ce96f9` |
+| ID del runner en GitHub | `2` | `2` |
+
+El runner conservó su registro en `cleanarquitecture-runner-state` y reconectó
+sin solicitar otro token. El push de esta documentación dispara la comprobación
+de redespliegue posterior a esa recreación; su resultado queda en el historial
+de Actions del repositorio.
 
 Si GitHub informa que la cuenta está bloqueada por facturación, verificá el estado
 de Actions en la configuración de la cuenta. El runner puede estar registrado y
