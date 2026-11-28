@@ -12,6 +12,8 @@ services:
       RUNNER_REPOSITORY_URL: https://github.com/MRHELLBOY-DC/cleanarquitecture
       RUNNER_NAME: cleanarquitecture-ubuntu
       RUNNER_LABELS: cleanarquitecture-deploy
+      # Forward Docker's stop signal to Runner.Listener so it releases its session.
+      RUNNER_MANUALLY_TRAP_SIG: "1"
     group_add:
       - "${DOCKER_SOCKET_GID:-0}"
     volumes:

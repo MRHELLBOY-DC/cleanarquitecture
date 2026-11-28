@@ -71,6 +71,10 @@ El volumen **`cleanarquitecture-runner-state`**, montado en `/runner`, conserva
 imagen ni en la capa escribible del contenedor. No se desregistra al detenerlo.
 No borres ese volumen ni uses `down --volumes` si querés conservar su identidad.
 La imagen verifica el SHA-256 de la distribución oficial del runner.
+`RUNNER_MANUALLY_TRAP_SIG=1` reenvía la señal de parada al listener para que cierre
+su sesión de GitHub antes de recrear el contenedor. Si una parada anterior fue
+abrupta, GitHub puede retener esa sesión unos minutos; el runner reintenta solo,
+sin cambiar el registro ni necesitar otro token.
 
 Registro inicial, una sola vez, desde PowerShell en la raíz del repositorio:
 
@@ -162,7 +166,7 @@ recrearon ambos contenedores:
 | Componente | Antes | Después de recrearlo |
 |---|---|---|
 | Contenedor Spring Boot | `47a3456ec570` | `666c9914d1b8` |
-| Contenedor runner | `2f3fd5d0098b` | `1cde40ce96f9` |
+| Contenedor runner | `2f3fd5d0098b` | `a49e96cb6d10` |
 | ID del runner en GitHub | `2` | `2` |
 
 El runner conservó su registro en `cleanarquitecture-runner-state` y reconectó
